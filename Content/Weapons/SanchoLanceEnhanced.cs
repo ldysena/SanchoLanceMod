@@ -8,6 +8,9 @@ using Terraria.Localization;
 
 namespace SanchoLanceMod.Content.Weapons
 {
+    /// <summary>
+    /// Enhanced version of La Sangre de Sancho
+    /// </summary>
 	public class SanchoLanceEnhanced : ModItem
 	{
 		public static LocalizedText CurrentHardbloodText { get; private set; }
@@ -53,11 +56,11 @@ namespace SanchoLanceMod.Content.Weapons
 			SanchoModPlayer modplayer = Main.LocalPlayer.GetModPlayer<SanchoModPlayer>();
 			
 			string hardbloodPercent = modplayer.HardbloodPercent().ToString();
-			string hardblood = ((int)modplayer.hardblood).ToString();// Cast to int only here b/c use as a timer is the only floating point OP
+			string hardblood = ((int)modplayer.hardblood).ToString();
 			string hardbloodMax = SanchoModPlayer.HardbloodMax.ToString();
 
+            // TODO: Make a dynamic color for hardblood tooltip?
 			TooltipLine currentHardblood = new TooltipLine(Mod, "CurrentHardblood%", CurrentHardbloodText.Format(hardbloodPercent, hardblood, hardbloodMax));
-			//currentHardblood.OverrideColor = null; // TODO: Use this to create a dynamic color based on hardblood?
 			tooltips.Add(currentHardblood);
         }
 

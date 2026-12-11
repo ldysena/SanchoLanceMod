@@ -161,14 +161,16 @@ namespace SanchoLanceMod.Content.Projectiles
         {
             Player owner = Main.player[Projectile.owner];
 
-            if(owner.lifeSteal > 0 && target.type != NPCID.TargetDummy) // For balance, we respect vanilla lifesteal mechanics
+            if(owner.lifeSteal > 0 && target.type != NPCID.TargetDummy)
             {
                 int healAmount = (int)(damageDone * LifestealPercent);
                 owner.Heal(healAmount);
-                owner.lifeSteal -= LifestealMultiplier * Math.Min(healAmount, owner.statLifeMax - owner.statLife); // Since we deal a lot of damage, we cap lifesteal decrement by current missing HP
+                // Do not count "overheal" towards the lifesteal limit
+                owner.lifeSteal -= LifestealMultiplier * Math.Min(healAmount, owner.statLifeMax - owner.statLife); 
             }
 
-            if(owner.velocity.Length() > MinHitSoundVelocity) // We check speed for hitSound b/c it is annoying
+            // Check speed for hitSound b/c it is annoying
+            if(owner.velocity.Length() > MinHitSoundVelocity) 
             {
                 SoundEngine.PlaySound(hitSound, target.position);
             }
@@ -185,9 +187,6 @@ namespace SanchoLanceMod.Content.Projectiles
 			float collisionPoint = 0f; // collisionPoint is needed for CheckAABBvLineCollision(), but it isn't used for our collision here. Keep it at 0f.
 
 			// This Rectangle is the width and height of the Jousting Lance's hitbox which is used for the first step of collision.
-			// You will need to modify the last two numbers if you have a bigger or smaller Jousting Lance.
-			// Vanilla uses (0, 0, 300, 300) which that is quite large for the size of the Jousting Lance.
-			// The size doesn't matter too much because this rectangle is only a basic check for the collision (the hit-line is much more important).
 			Rectangle lanceHitboxBounds = new Rectangle(0, 0, 300, 300);
 
 			// Set the position of the large rectangle.
@@ -204,7 +203,8 @@ namespace SanchoLanceMod.Content.Projectiles
 			// First check that our large rectangle intersects with the target hitbox.
 			// Then we check to see if a line from the tip of the Jousting Lance to the "end" of the lance intersects with the target hitbox.
 			if (lanceHitboxBounds.Intersects(targetHitbox)
-				&& Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), Projectile.Center, hitLineEnd, widthMultiplier * Projectile.scale, ref collisionPoint)) {
+				&& Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), Projectile.Center, hitLineEnd, widthMultiplier * Projectile.scale, ref collisionPoint)) 
+            {
 				return true;
 			}
 			return false;
@@ -231,7 +231,8 @@ namespace SanchoLanceMod.Content.Projectiles
 
 			// If the projectile is facing right, we need to rotate it by -90 degrees, move the origin, and flip the sprite horizontally.
 			// This will make it so the bottom of the sprite is correctly facing down when shot to the right.
-			if (Projectile.direction > 0) {
+			if (Projectile.direction > 0) 
+            {
 				rotation -= (float)Math.PI / 2f;
 				origin.X += sourceRectangle.Width;
 				spriteEffects = SpriteEffects.FlipHorizontally;

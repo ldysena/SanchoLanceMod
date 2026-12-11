@@ -21,27 +21,24 @@ namespace SanchoLanceMod.Common.Players
 		public float hardblood = 0f; // Resource for SanchoLance, measured in damage dealt (externally called "Bloodfeast")
 		public bool readyToEnhance = false; // Flag to check when Hardblood is full
 		public bool isEnhanced = false; // Flag to check if SanchoLance is currently enhanced
-        //public bool isPosed = false;
 
-		//public SoundStyle enhanceBeginSFX = new SoundStyle("SanchoLanceMod/Assets/Sounds/enhancesound") with { Volume = 0.7f };
 		public SoundStyle enhanceEndSFX = new SoundStyle("SanchoLanceMod/Assets/Sounds/enhanceend") with { Volume = 0.3f };
 		public SoundStyle enhanceReadySFX = new SoundStyle("SanchoLanceMod/Assets/Sounds/enhanceready") with { Volume = 0.3f };
 
 		/// <summary>
-		/// Helper method to enhance La Sangre if Hardblood is full
+		/// Enhances La Sangre if Hardblood is full
 		/// </summary>
+        /// <returns> true if La Sangre was successfully enhanced </returns>
 		public bool EnhanceSanchoLance()
 		{
 			if(readyToEnhance) 
 			{ 
 				isEnhanced = true; 
 				readyToEnhance = false;
-				//SoundEngine.PlaySound(enhanceBeginSFX);
                 return true;
 			}
             else
             {
-                // TODO: SFX for right clicking when NOT ready?
                 return false;
             }
 		}
@@ -59,7 +56,7 @@ namespace SanchoLanceMod.Common.Players
         {
 			if(isEnhanced)
 			{
-				hardblood -= DecrementPerTick; // Calculated from static readonly values at top of file
+				hardblood -= DecrementPerTick;
 				if (hardblood < 0) 
 				{ 
 					hardblood = 0f; 
@@ -77,9 +74,6 @@ namespace SanchoLanceMod.Common.Players
 				}
                 //if(Main.time % 60 == 0) { Main.NewText("Lifesteal = " + Main.LocalPlayer.lifeSteal); }
 			}
-
-            // Use jumping animation to simulate pose
-            //if (isPosed) { Player.legFrame.Y = 6 * Player.legFrame.Height; }
         }
 
 		// Resets all Hardblood tracking variables on player death
@@ -90,16 +84,24 @@ namespace SanchoLanceMod.Common.Players
 			isEnhanced = false;
         }
 
-		 // We use a ModPlayer to track all melee damage dealt by the player when not enhanced and add to Hardblood
+		// Tracks all melee damage dealt by the player as Hardblood
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) 
         {
-			if( !isEnhanced && !readyToEnhance 
-			    && target.type != NPCID.TargetDummy // Prevents target dummy abuse
-			    && (hit.DamageType.CountsAsClass(DamageClass.Melee) || hit.DamageType.CountsAsClass(DamageClass.MeleeNoSpeed))
-			    && Player.HasItem(ModContent.ItemType<SanchoLance>()) ) // Only track if we are holding SanchoLance
+			if( Player.HasItem(ModContent.ItemType<SanchoLance>())
+                && !isEnhanced && !readyToEnhance 
+			    && target.type != NPCID.TargetDummy
+			    && (hit.DamageType.CountsAsClass(DamageClass.Melee) || hit.DamageType.CountsAsClass(DamageClass.MeleeNoSpeed))) 
             {
-				if(Player.HeldItem.ModItem is SanchoLance) { hardblood += 2 * Math.Min(damageDone, target.lifeMax); } // SanchoLance gains double Hardblood
-				else { hardblood += Math.Min(damageDone, target.lifeMax); } // We cap Hardblood gain to enemy's max HP to prevent bunny abuse
+				if(Player.HeldItem.ModItem is SanchoLance) 
+                { 
+                    // SanchoLance gains double Hardblood
+                    hardblood += 2 * Math.Min(damageDone, target.lifeMax); 
+                } 
+				else 
+                { 
+                    // We cap Hardblood gain to enemy's max HP to prevent bunny abuse
+                    hardblood += Math.Min(damageDone, target.lifeMax); 
+                } 
 
 				if(hardblood >= HardbloodMax) 
 				{ 

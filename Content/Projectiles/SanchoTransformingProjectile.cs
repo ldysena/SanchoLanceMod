@@ -13,8 +13,8 @@ namespace SanchoLanceMod.Content.Projectiles
 {
 	public class SanchoTransformingProjectile : ModProjectile
 	{
-		private const float SWINGRANGE = 1.05f * (float)Math.PI; // The angle a swing attack covers (300 deg)
-		private const float UNWIND = 0.4f; // When should the sword start disappearing
+		/*private const float SWINGRANGE = 1.05f * (float)Math.PI; // The angle a swing attack covers (300 deg)
+		private const float UNWIND = 0.4f; // When should the sword start disappearing*/
 
         // What stage of the attack is being executed, see functions found in AI for description
 		private enum AttackStage { Transform, Execute, Unwind, Pose }
@@ -47,9 +47,6 @@ namespace SanchoLanceMod.Content.Projectiles
 
 		private Player Owner => Main.player[Projectile.owner];
 
-        public SoundStyle transformSFX = new SoundStyle("SanchoLanceMod/Assets/Sounds/transformswing") with { Volume = 0.3f };
-        //public SoundStyle reverbSFX = new SoundStyle("SanchoLanceMod/Assets/Sounds/transformreverb") with { Volume = 0.5f };
-
 		public override void SetStaticDefaults() 
         {
 			ProjectileID.Sets.HeldProjDoesNotUsePlayerGfxOffY[Type] = true;
@@ -75,8 +72,7 @@ namespace SanchoLanceMod.Content.Projectiles
         {
 			Projectile.spriteDirection = Main.MouseWorld.X > Owner.MountedCenter.X ? 1 : -1; // Sets direction based on mouse
             InitialAngle = (float)Math.Atan2(Main.MouseWorld.Y - Owner.Center.Y, Main.MouseWorld.X - Owner.Center.X);
-
-            SoundEngine.PlaySound(transformSFX);
+            Projectile.rotation = InitialAngle;
 		}
 
 		public override void SendExtraAI(BinaryWriter writer)
@@ -103,34 +99,20 @@ namespace SanchoLanceMod.Content.Projectiles
 				return;
 			}
 
-			// AI depends on stage
-			switch (CurrentStage) 
-            {
-				case AttackStage.Transform:
-					TransformWeapon();
-					break;
-				case AttackStage.Execute:
-					ExecuteStrike();
-					break;
-				case AttackStage.Unwind:
-					UnwindStrike();
-					break;
-                default:
-                    PoseAfterStrike();
-                    break;
-			}
-
-			SetSwordPosition();
+            TransformWeapon();
+			SetLancePosition();
 			Timer++;
 		}
 
 		public override bool PreDraw(ref Color lightColor) 
         {
 			// Calculate origin of sword (hilt) based on orientation and offset sword rotation (as sword is angled in its sprite)
-			float handleOffset = 44f; // Used to move the handle so we hold it at the right position
             Vector2 origin;
 			float rotationOffset;
 			SpriteEffects effects;
+
+            // Used to move the handle so we hold it at the right position
+            float handleOffset = 44f; 
 
             // Set manually b/c Projectile.scale messes up origin
             float width = 150;
@@ -142,7 +124,7 @@ namespace SanchoLanceMod.Content.Projectiles
                 rotationOffset = MathHelper.ToRadians(45f);
                 effects = SpriteEffects.FlipHorizontally;
 			}
-			else 
+			else // Left
             { 
                 origin = new Vector2(width - handleOffset, height - handleOffset);
                 rotationOffset = MathHelper.ToRadians(135f);
@@ -157,36 +139,18 @@ namespace SanchoLanceMod.Content.Projectiles
 			return false;
 		}
 
-		// Find the start and end of the lance and use a line collider to check for collision with enemies
-		public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) 
-        {
-			Vector2 start = Owner.MountedCenter;
-			Vector2 end = start + Projectile.rotation.ToRotationVector2() * ((Projectile.Size.Length()) * Projectile.scale);
-			float collisionPoint = 0f;
-			return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), start, end, 15f * Projectile.scale, ref collisionPoint);
-		}
-
-		// Do a similar collision check for tiles
-		public override void CutTiles() 
-        {
-			Vector2 start = Owner.MountedCenter;
-			Vector2 end = start + Projectile.rotation.ToRotationVector2() * (Projectile.Size.Length() * Projectile.scale);
-			Utils.PlotTileLine(start, end, 15 * Projectile.scale, DelegateMethods.CutTiles);
-		}
-
         // Avoid multiplayer sync issues by not dealing damage :P
-		public override bool? CanDamage() { return false; }
+		public override bool? CanDamage() 
+        { 
+            return false; 
+        }
 
-		public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) 
+		/// <summary>
+        /// Function to easily set projectile and arm position
+        /// </summary>
+		public void SetLancePosition() 
         {
-			// Make knockback go away from player
-			modifiers.HitDirectionOverride = target.position.X > Owner.MountedCenter.X ? 1 : -1;
-		}
-
-		// Function to easily set projectile and arm position
-		public void SetSwordPosition() 
-        {
-			Projectile.rotation = InitialAngle + Projectile.spriteDirection * Progress; // Set projectile rotation
+			//Projectile.rotation = InitialAngle + Projectile.spriteDirection * Progress; // Set projectile rotation
 
 			// Set composite arm allows you to set the rotation of the arm and stretch of the front and back arms independently
 			Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.ToRadians(90f)); // set arm position (90 degree offset since arm starts lowered)
@@ -197,10 +161,12 @@ namespace SanchoLanceMod.Content.Projectiles
 			Owner.heldProj = Projectile.whoAmI; // set held projectile to this projectile
 		}
 
-		// Function facilitating the taking out of the sword
+		/// <summary>
+        /// Animates La Sangre's transformation
+        /// </summary>
 		private void TransformWeapon() 
         {
-			Size = MathHelper.SmoothStep(0, 1, Timer / transTime); // Make sword slowly increase in size as we prepare to strike until it reaches max
+			//Size = MathHelper.SmoothStep(0, 1, Timer / transTime);
 
             if (Timer > 15 && Projectile.frame < Main.projFrames[Type] - 1) 
             { 
@@ -211,47 +177,7 @@ namespace SanchoLanceMod.Content.Projectiles
                 }
             }
 
-			if (Timer >= transTime) 
-            {
-                Projectile.Kill();
-				//CurrentStage = AttackStage.Execute; // If attack is over prep time, we go to next stage
-                //SoundEngine.PlaySound(reverbSFX);
-			}
+			if (Timer >= transTime) { Projectile.Kill(); }
 		}
-
-		// Function facilitating the first half of the swing
-		private void ExecuteStrike() 
-        {
-			Progress = MathHelper.SmoothStep(0, SWINGRANGE, (1f - UNWIND) * Timer / execTime);
-
-			if (Timer >= execTime) 
-            {
-				CurrentStage = AttackStage.Unwind;
-                Owner.direction *= -1;
-                Projectile.spriteDirection *= -1;
-			}
-		}
-
-		// Function facilitating the latter half of the swing where the sword disappears
-		private void UnwindStrike() 
-        {
-			Progress = MathHelper.SmoothStep(0, SWINGRANGE, (1f - UNWIND) + UNWIND * Timer / slowTime);
-			Size = 1f - MathHelper.SmoothStep(0, 1, Timer / slowTime); // Make sword slowly decrease in size as we end the swing to make a smooth hiding animation
-
-			if (Timer >= slowTime) 
-            {
-				CurrentStage = AttackStage.Pose;
-                //Owner.GetModPlayer<SanchoModPlayer>().isPosed = true;
-			}
-		}
-
-        private void PoseAfterStrike()
-        {
-            if (Timer >= poseTime) 
-            {
-				Projectile.Kill();
-                //Owner.GetModPlayer<SanchoModPlayer>().isPosed = false;
-			}
-        }
     }
 }
